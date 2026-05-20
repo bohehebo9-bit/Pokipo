@@ -400,6 +400,129 @@ Tab3:AddToggle({
 		end)
 	end
 })
+-- =========================
+-- X2 LUCKY
+-- =========================
+
+Tab3:AddToggle({
+	Name = "X2 lucky",
+	Default = false,
+	Callback = function(Value)
+		pcall(function()
+			game:GetService("Players")
+				.LocalPlayer
+				.Stats
+				.GamePasses["2x Luck"].Value = Value
+		end)
+
+		OrionLib:MakeNotification({
+			Name = "X2 Lucky",
+			Content = Value and "Đã bật" or "Đã tắt",
+			Time = 3
+		})
+	end
+})
+
+-- =========================
+-- ESP / CHECK PLAYER STATS
+-- =========================
+
+local Players = game:GetService("Players")
+
+local SelectedPlayer = nil
+
+local PlayerList = {}
+
+local function RefreshPlayers()
+	table.clear(PlayerList)
+
+	for _, plr in pairs(Players:GetPlayers()) do
+		if plr ~= Players.LocalPlayer then
+			table.insert(PlayerList, plr.Name)
+		end
+	end
+end
+
+RefreshPlayers()
+
+Players.PlayerAdded:Connect(RefreshPlayers)
+Players.PlayerRemoving:Connect(RefreshPlayers)
+
+Tab3:AddDropdown({
+	Name = "Select Player",
+	Default = "",
+	Options = PlayerList,
+	Callback = function(Value)
+		SelectedPlayer = Value
+	end
+})
+
+getgenv().PlayerESP = false
+
+Tab3:AddToggle({
+	Name = "ESP Stats",
+	Default = false,
+	Callback = function(Value)
+		getgenv().PlayerESP = Value
+
+		task.spawn(function()
+			while getgenv().PlayerESP do
+				task.wait(1)
+
+				if SelectedPlayer then
+					local plr = Players:FindFirstChild(SelectedPlayer)
+
+					if plr and plr:FindFirstChild("Stats") then
+						local stats = plr.Stats
+
+						-- PVP
+						local pvpValue = "Không có"
+
+						pcall(function()
+							pvpValue = tostring(stats.Settings.PVP.Value)
+						end)
+
+						-- Rebirth
+						local rebirthValue = "Không có"
+
+						pcall(function()
+							rebirthValue = tostring(stats.Rebirth.Value)
+						end)
+
+						-- Gamepasses
+						local enabledPasses = {}
+
+						pcall(function()
+							for _, pass in pairs(stats.GamePasses:GetChildren()) do
+								if pass:IsA("BoolValue") then
+									if pass.Value == true then
+										table.insert(enabledPasses, pass.Name)
+									end
+								end
+							end
+						end)
+
+						local passText = "Không có"
+
+						if #enabledPasses > 0 then
+							passText = table.concat(enabledPasses, ", ")
+						end
+
+						OrionLib:MakeNotification({
+							Name = plr.Name,
+							Content =
+								"PVP: " .. pvpValue ..
+								"\nRebirth: " .. rebirthValue ..
+								"\nGamePass bật: " .. tostring(#enabledPasses) ..
+								"\n[" .. passText .. "]",
+							Time = 5
+						})
+					end
+				end
+			end
+		end)
+	end
+})
 --------------------------------------------------
 -- CHECK TIME BOSS
 --------------------------------------------------
