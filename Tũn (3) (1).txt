@@ -588,7 +588,7 @@ local createdUI = false
 
 Tab4:AddDropdown({
 	Name = "Select Dungeon",
-	Default = "",
+	Default = "Atom Dungeon",
 	Options = {"Atom Dungeon"},
 	Callback = function(Value)
 		selectedDungeon = Value
