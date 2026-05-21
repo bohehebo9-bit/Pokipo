@@ -1,4 +1,4 @@
-local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/duysira5/Hehe/refs/heads/main/Orion.lua.txt"))()
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/tanloczx/Shadow-Hubvn/refs/heads/main/TanLoc%20(1).txt"))()
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -996,8 +996,8 @@ Tab4:AddToggle({
         end)
     end
 })
-local AutoPhePha = false
-local AutoShuriken = false
+local AutoPhePha = true
+local AutoShuriken = true
 
 local atomTriggered = false
 
@@ -1006,7 +1006,7 @@ local atomTriggered = false
 -- =========================
 Tab4:AddToggle({
 	Name = "Auto phê pha",
-	Default = false,
+	Default = true,
 	Callback = function(Value)
 		AutoPhePha = Value
 
@@ -1174,7 +1174,7 @@ Tab4:AddToggle({
 })
 Tab4:AddToggle({
     Name = "Auto Play (Next Area)",
-    Default = false,
+    Default = True,
     Flag = "AutoPlay",
     Callback = function(Value)
         _G.AutoPlay = Value
@@ -2115,50 +2115,136 @@ Tab6:AddToggle({
 })
 
 OrionLib:Init()
-
-local startTime = tick()
-
-local TimeLabel = TimerTab6:AddLabel("⏳ Time Played: 00:00:00")
-
-task.spawn(function()
-	while true do
-		local elapsed = math.floor(tick() - startTime)
-
-		local hours = math.floor(elapsed / 3600)
-		local minutes = math.floor((elapsed % 3600) / 60)
-		local seconds = elapsed % 60
-
-		TimeLabel:Set(
-			"⏳ Time Played: " ..
-			string.format("%02d:%02d:%02d", hours, minutes, seconds)
-		)
-
-		task.wait(1)
+Tab6:AddDropdown({
+	Name = "Select Form Player",
+	Default = "",
+	Options = FormPlayers,
+	Callback = function(Value)
+		SelectedFormPlayer = Value
 	end
-end)
+})
 
-OrionLib:Init()
-local TimeLabel = Tab6:AddLabel("Thời gian chạy script: 00:00:00")
+getgenv().CopyForm = false
 
-task.spawn(function()
-	local Seconds = 0
+Tab6:AddToggle({
+	Name = "Copy face",
+	Default = false,
+	Callback = function(Value)
+		getgenv().CopyForm = Value
 
-	while true do
-		task.wait(1)
+		if Value then
+			task.spawn(function()
+				while getgenv().CopyForm do
+					task.wait(1)
 
-		Seconds += 1
+					pcall(function()
+						if not SelectedFormPlayer then
+							return
+						end
 
-		local Hours = math.floor(Seconds / 3600)
-		local Minutes = math.floor((Seconds % 3600) / 60)
-		local Sec = Seconds % 60
+						local target = CharactersFolder:FindFirstChild(SelectedFormPlayer)
 
-		TimeLabel:Set(
-			string.format(
-				"Thời gian chạy script: %02d:%02d:%02d",
-				Hours,
-				Minutes,
-				Sec
-			)
-		)
+						if not target then
+							return
+						end
+
+						local mode = target:FindFirstChild("Mode")
+
+						if not mode then
+							return
+						end
+
+						local myChar = game:GetService("Players").LocalPlayer.Character
+
+						if not myChar then
+							return
+						end
+
+						-- Xóa Mode cũ
+						if myChar:FindFirstChild("Mode") then
+							myChar.Mode:Destroy()
+						end
+
+						-- Clone toàn bộ Mode
+						local clonedMode = mode:Clone()
+						clonedMode.Parent = myChar
+
+						-- Copy accessories / tóc
+						for _, v in pairs(mode:GetChildren()) do
+							if v:IsA("Accessory") then
+								local old = myChar:FindFirstChild(v.Name)
+
+								if old then
+									old:Destroy()
+								end
+
+								v:Clone().Parent = myChar
+							end
+						end
+
+						-- Copy tay chân màu
+						local bodyParts = {
+							"Head",
+							"Left Arm",
+							"Right Arm",
+							"Left Leg",
+							"Right Leg",
+							"Torso",
+							"UpperTorso",
+							"LowerTorso",
+							"LeftHand",
+							"RightHand",
+							"LeftFoot",
+							"RightFoot"
+						}
+
+						for _, partName in pairs(bodyParts) do
+							local targetPart = target:FindFirstChild(partName)
+							local myPart = myChar:FindFirstChild(partName)
+
+							if targetPart and myPart and targetPart:IsA("BasePart") then
+								myPart.Color = targetPart.Color
+								myPart.Material = targetPart.Material
+
+								for _, obj in pairs(myPart:GetChildren()) do
+									if obj:IsA("Decal")
+										or obj:IsA("Texture")
+										or obj:IsA("SpecialMesh") then
+										obj:Destroy()
+									end
+								end
+
+								for _, obj in pairs(targetPart:GetChildren()) do
+									if obj:IsA("Decal")
+										or obj:IsA("Texture")
+										or obj:IsA("SpecialMesh") then
+										obj:Clone().Parent = myPart
+									end
+								end
+							end
+						end
+					end)
+				end
+			end)
+		end
 	end
-end)
+})
+Tab6:AddButton({
+	Name = "Skip Beast Lảm nhảm",
+	Callback = function()
+		pcall(function()
+			game:GetService("ReplicatedStorage")
+				.ClientSource
+				.Modules
+				.SkillSystems
+				.TransformEffects
+				.Beast:Destroy()
+		end)
+
+		OrionLib:MakeNotification({
+			Name = "Skip Ego",
+			Content = "Đã destroy Beast",
+			Time = 3
+		})
+	end
+})
